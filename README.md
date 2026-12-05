@@ -87,6 +87,30 @@ jupyter notebook
 
 Then point the `pd.read_excel(...)` path in cell 1 at your copy of the corpus. Any `.xlsx` with a `Text Lines` column works, so you can train on your own Urdu text. A GPU helps: each character-level epoch took 15–25 seconds on a T4.
 
+### Scripts
+
+The notebooks are the original experiment and stay as they were. For new runs there are two scripts on a small package (`urdu_textgen/`), with the same models and settings:
+
+```bash
+pip install -r requirements.txt
+
+# train GRU, LSTM and SimpleRNN, holding out 10% of the lines for validation
+python train.py --data "Urdu Corpus.xlsx" --cell all
+
+# write five continuations with a trained model
+python generate.py --run runs/gru --seed "بس اتنی سی بات" --chars 40 --temperature 0.7
+```
+
+What changed from the notebooks:
+
+- **Held-out validation.** `train.py` holds out whole lines, not windows. Neighbouring windows from one line share all but one character, so splitting by window would leak training text into validation. It reports validation accuracy, loss and perplexity next to the training numbers.
+- **No deprecated Keras parts.** The character vocabulary is plain Python instead of the deprecated `Tokenizer`, and the models use an `Input` layer instead of `input_length`. The vocabulary is saved as JSON next to the model, so `generate.py` can load both.
+- **Less memory.** Labels are integers with sparse cross-entropy instead of a one-hot matrix, which on this corpus was over half a million rows.
+- **Sampling never picks the padding index.** In the notebooks it could, and that step added nothing to the text.
+- **Repeatable.** `--seed` fixes the split, the weights and the sampling.
+
+`--max-lines 2000 --epochs 2` gives a quick check on a laptop CPU. Tests run on every push (`pytest -q`).
+
 Things worth changing:
 - `seq_length` sets the context window.
 - The embedding size and recurrent units set model capacity.
@@ -95,7 +119,7 @@ Things worth changing:
 
 ## Tech stack
 
-Python 3.11 · TensorFlow / Keras · NumPy · pandas · Matplotlib · Jupyter on Kaggle (Tesla T4)
+Python 3.11 · TensorFlow / Keras · NumPy · pandas · Matplotlib · Jupyter on Kaggle (Tesla T4) · pytest · GitHub Actions
 
 ## License
 
