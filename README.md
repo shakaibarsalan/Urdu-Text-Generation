@@ -40,7 +40,7 @@ def generate_text(seed_text, next_chars=100, temperature=1.0):
 
 ## Results
 
-All runs were on a Kaggle Tesla T4. The numbers are copied from the training logs saved in the notebooks. They are **training** accuracy and loss; the notebooks don't hold out a validation set.
+The notebook runs were on a Kaggle Tesla T4. The numbers are copied from the training logs saved in the notebooks. They are **training** accuracy and loss; the notebooks don't hold out a validation set. Held-out numbers from a later run are [further down](#held-out-validation-december-2026).
 
 **Character level.** Each model has a 128-unit embedding and a 128-unit recurrent layer. Each trained for 10 epochs, with 4,486 batches of 128 per epoch.
 
@@ -61,6 +61,22 @@ Sample continuations of `بس اتنی سی بات` (40 characters, T = 0.7), co
 | SimpleRNN | بس اتنی سی بات کرنے ہی ایک مقامات کی سرمایہ دیتے ہیں۔ا |
 
 The models produce real Urdu words, correct spacing, sentence endings and plausible word order. The meaning doesn't hold together over a whole sentence, which is what you'd expect from a 20-character window.
+
+### Held-out validation (December 2026)
+
+`train.py` trained the three character-level models again with the notebook settings (10 epochs, batch 128, 20-character window, 128-dim embedding, 128 units), but held out 10% of the lines first: 1,781 of 17,814 lines that the models never trained on. It ran on a Kaggle CPU with TensorFlow 2.21, seed 42, at commit `0f3e1fe`. The full numbers, epoch by epoch, are in [`results/2026-12-05-kaggle-cpu/`](results/2026-12-05-kaggle-cpu/).
+
+| Model | Train accuracy | Validation accuracy | Validation loss | Validation perplexity |
+|---|---|---|---|---|
+| **GRU** | 0.5315 | **0.5098** | **1.7599** | **5.81** |
+| LSTM | 0.5153 | 0.5019 | 1.7874 | 5.97 |
+| SimpleRNN | 0.5000 | 0.4870 | 1.8497 | 6.36 |
+
+- The order holds on text the models never saw: GRU, then LSTM, then SimpleRNN.
+- Validation accuracy is 1.3 to 2.2 points below training accuracy, so the models aren't just memorising the training lines.
+- Validation loss was still going down at epoch 10 for all three, so more epochs would probably help.
+- The vocabulary is built from the training lines only (148 characters). Characters that appear only in held-out lines are skipped.
+- These epochs ran on a CPU (74 to 180 seconds each), so their times can't be compared with the T4 times above.
 
 **Word level.** This was a much smaller experiment on the reduced corpus:
 
